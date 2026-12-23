@@ -44,6 +44,11 @@ h1{font:italic 800 46px/.95 'Saira Condensed',sans-serif;margin-bottom:10px}
 @media(max-height:500px){.home .box{padding:8px 12px}.home h1{font-size:26px}.row{margin:6px 0}#tr canvas{height:34px}.ctl{width:62px;height:62px;font-size:18px}#G{height:86px}#R{left:84px}#B,#D{right:86px}#D{margin-bottom:70px}#map{width:74px;height:74px}#spd{font-size:38px}}
 #fs{position:fixed;right:64px;top:calc(10px + env(safe-area-inset-top,0px));height:42px;padding:0 10px;border-radius:8px;background:var(--panel);color:var(--ink);font-size:17px}
 button:focus-visible,body.gp button:focus{outline:4px solid #35c2d1;outline-offset:2px}body.gp #pad{display:none}
+@media(orientation:landscape) and (max-height:560px){.home .box{width:min(430px,60%);padding:6px 12px;border-top-width:6px;max-height:100%}.home h1{font-size:24px}.home p{display:none}.home #tr{grid-template-columns:repeat(5,1fr);gap:4px}.home #tr button{font-size:14px;padding:2px}.home #tr canvas{height:30px}.home .row{margin:5px 0}.home #dif button{padding:4px;font-size:18px}.home #of,.home #go,.home #again,.home #back{padding:5px;margin-top:5px;font-size:19px}.home #up button{padding:4px 8px;margin-top:4px;font-size:16px}}
+#menu{padding:8px;overflow:hidden}
+#menu .box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#menu button{touch-action:pan-y;flex-shrink:0}
+@media(orientation:landscape){#up:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px}#up button{margin:0}}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#24163a"></head><body>
 <div id="turn">Gire o celular para jogar na horizontal</div>
 <div id="stage">
@@ -115,7 +120,7 @@ let me=cars[5],dif=1,state='menu',time=0,lapT=0,cd=0,best=null,ac,osc,gain;
 let sv={coins:0,up:[0,0,0,0]};try{const o=JSON.parse(localStorage.getItem('serraOficina'));if(o&&o.up)sv=o}catch(e){}
 const save=()=>{try{localStorage.setItem('serraOficina',JSON.stringify(sv))}catch(e){}};
 const UP=[['Motor','acelera mais'],['Pneus','mais aderência e curva'],['Freios','para mais rápido'],['Aerofólio','mais velocidade final']];
-function shop(){const d=$('up');d.textContent='Você tem '+sv.coins+' moedas';UP.forEach((u,i)=>{const l=sv.up[i],cost=150*(l+1),b=document.createElement('button');
+function shop(){const d=$('up');d.textContent='';const m=document.createElement('p');m.textContent='Você tem '+sv.coins+' moedas';m.style.cssText='grid-column:1/-1;display:block';d.append(m);UP.forEach((u,i)=>{const l=sv.up[i],cost=150*(l+1),b=document.createElement('button');
 b.textContent=u[0]+' '+l+'/5: '+u[1]+(l<5?' ('+cost+' moedas)':' (no máximo)');b.disabled=l>=5||sv.coins<cost;
 b.onclick=()=>{sv.coins-=cost;sv.up[i]++;save();shop()};d.append(b)})}
 function showShop(v){$('up').hidden=!v;$('opt').hidden=v||state!='menu';$('go').hidden=v;$('of').textContent=v?'Voltar':'Oficina';if(v)shop()}
