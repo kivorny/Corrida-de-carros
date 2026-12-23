@@ -49,6 +49,7 @@ button:focus-visible,body.gp button:focus{outline:4px solid #35c2d1;outline-offs
 #menu .box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 #menu button{touch-action:pan-y;flex-shrink:0}
 @media(orientation:landscape){#up:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px}#up button{margin:0}}
+#cfg{width:100%;padding:5px;margin-top:5px;background:none;color:var(--ink);border:2px solid #35c2d1;font-size:18px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#24163a"></head><body>
 <div id="turn">Gire o celular para jogar na horizontal</div>
 <div id="stage">
@@ -60,7 +61,7 @@ button:focus-visible,body.gp button:focus{outline:4px solid #35c2d1;outline-offs
 <div id="menu" class="home"><div class="box"><h1 id="t">Corrida da Serra</h1><p id="msg">Três voltas, cinco rivais. Derrape nas curvas fechadas e não saia do asfalto.</p>
 <div id="opt"><div class="row" id="tr"></div><div class="row" id="dif"><button data-d="0">Fácil</button><button data-d="1" class="on">Médio</button><button data-d="2">Difícil</button></div>
 <p>Teclado: setas ou WASD, espaço para drift, P para pausar. Controle: RT acelera, LT freia, X drift, Start pausa.</p></div>
-<button id="of">Oficina</button><div id="up" hidden></div><button id="go">Correr</button><button id="again" hidden>Recomeçar do zero</button><button id="back" hidden>Trocar de pista</button></div></div>
+<button id="of">Oficina</button><div id="up" hidden></div><button id="cfg">Configurar controle</button><button id="go">Correr</button><button id="again" hidden>Recomeçar do zero</button><button id="back" hidden>Trocar de pista</button></div></div>
 </div>
 <script src="three.min.js"></script>
 <script>
@@ -207,16 +208,32 @@ addEventListener('resize',()=>{if(innerHeight>innerWidth&&matchMedia('(pointer:c
 $('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const e=d.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)try{const r=f.call(e);r&&r.catch(()=>{})}catch(x){}}};
 const padI={x:0},prev=[];let padName='';
 addEventListener('pointerdown',()=>document.body.classList.remove('gp'));
+let map=null,learn=null;try{map=JSON.parse(localStorage.getItem('serraControle2'))}catch(e){}
+const ACT=[['G','acelerar'],['B','frear'],['D','drift'],['L','virar à esquerda'],['R','virar à direita'],['P','pausar'],['OK','confirmar no menu']];
+const ask=()=>$('cfg').textContent='Aperte no controle o botão de '+ACT[learn.n][1];
+$('cfg').onclick=()=>{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);
+if(learn){learn=null;$('cfg').textContent='Configurar controle';return}
+if(!g){$('cfg').textContent='Conecte o controle, aperte um botão e toque aqui';return}
+learn={n:0,map:{},btn:g.buttons.map(v=>v.value>.5),ax:[...g.axes]};ask()};
+function capture(g){let got=null;
+g.buttons.forEach((v,i)=>{const on=v.value>.5;if(on&&!learn.btn[i]&&!got)got={b:i};learn.btn[i]=on});
+if(!got&&!learn.wait)g.axes.forEach((v,i)=>{const d=v-learn.ax[i];if(Math.abs(d)>.6&&!got)got={a:i,r:learn.ax[i],s:Math.sign(d)}});
+if(learn.wait){const w=learn.wait;if(w.b!=null?g.buttons[w.b].value<.3:Math.abs(g.axes[w.a]-w.r)<.3)learn.wait=null;return}
+if(!got)return;learn.map[ACT[learn.n][0]]=got;learn.wait=got;learn.n++;
+if(learn.n<ACT.length)ask();else{map=learn.map;learn=null;try{localStorage.setItem('serraControle2',JSON.stringify(map))}catch(e){}$('cfg').textContent='Controle salvo. Configurar de novo'}}
+const held=(g,m)=>m.b!=null?!!g.buttons[m.b]&&g.buttons[m.b].value>.3:(g.axes[m.a]-m.r)*m.s>.35;
 function gamepad(){const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);
-if(!g){if(padName){padName='';for(const k in padI)padI[k]=0;document.body.classList.remove('gp');pause()}return}padName=g.id;
+if(!g){if(padName){padName='';for(const k in padI)padI[k]=0;document.body.classList.remove('gp');pause()}return}padName=g.id;if(learn){capture(g);g.buttons.forEach((v,i)=>prev[i]=v.value>.3);for(const k of['L','R','P','OK'])prev['m'+k]=true;return}
 const b=i=>g.buttons[i]?g.buttons[i].value:0,on=i=>b(i)>.3,hitb=i=>on(i)&&!prev[i],ax=g.axes[0]||0,ay=g.axes[1]||0;
 const st=on(14)?-1:on(15)?1:Math.abs(ax)>.15?ax:0;
-padI.x=-st;padI.G=on(7)||on(0);padI.B=on(6)||on(1);padI.D=on(2)||on(5);
+padI.x=-st;if(map){for(const k of'GBD')padI[k]=held(g,map[k]);const a=k=>map[k].a!=null?Math.max(0,Math.min(1,(g.axes[map[k].a]-map[k].r)*map[k].s)):held(g,map[k])?1:0,x=a('L')-a('R');padI.x=Math.abs(x)>.15?x:0}else{padI.G=on(7)||on(0);padI.B=on(6)||on(1);padI.D=on(2)||on(5)}
 if(g.buttons.some((v,i)=>v.pressed&&!prev[i])||Math.abs(ax)>.5)document.body.classList.add('gp');
-if(hitb(9)){if(state=='race')pause();else start()}
+const now_={L:padI.x>.6,R:padI.x<-.6,P:map?held(g,map.P):on(9),OK:map?held(g,map.OK):on(0)},tap=k=>now_[k]&&!prev['m'+k];
+const P_=tap('P'),OK_=tap('OK'),L_=map&&tap('L'),R_=map&&tap('R');for(const k in now_)prev['m'+k]=now_[k];
+if(P_){if(state=='race')pause();else start()}
 else if(state!='race'){const l=[...$('menu').querySelectorAll('button')].filter(e=>e.offsetParent&&!e.disabled),i=l.indexOf(document.activeElement);
-const nx=hitb(15)||hitb(13)||(ax>.6&&!prev.r)||(ay>.6&&!prev.d),pv=hitb(14)||hitb(12)||(ax<-.6&&!prev.l)||(ay<-.6&&!prev.u);
-if(l.length){if(nx||pv)l[(i+(nx?1:-1)+l.length)%l.length].focus();else if(hitb(0)){i<0?l[0].focus():l[i].click()}}}
+const nx=map?R_:hitb(15)||hitb(13)||(ax>.6&&!prev.r)||(ay>.6&&!prev.d),pv=map?L_:hitb(14)||hitb(12)||(ax<-.6&&!prev.l)||(ay<-.6&&!prev.u);
+if(l.length){if(nx||pv)l[(i+(nx?1:-1)+l.length)%l.length].focus();else if(OK_){i<0?l[0].focus():l[i].click()}}}
 g.buttons.forEach((v,i)=>prev[i]=v.value>.3);prev.r=ax>.6;prev.l=ax<-.6;prev.d=ay>.6;prev.u=ay<-.6}
 function start(){full();if(!ac)try{ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=0;osc.connect(gain).connect(ac.destination);osc.start()}catch(e){}ac&&ac.resume();if(state!='pause')reset();state='race';$('menu').hidden=true}
 $('go').onclick=start;$('again').onclick=()=>{state='menu';start()};$('pz').onclick=pause;
