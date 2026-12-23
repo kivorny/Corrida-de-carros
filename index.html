@@ -5,7 +5,7 @@
 <meta name="claude:search" content="Jogo de corrida 3D no navegador, com três voltas contra adversários numa pista na serra ao entardecer. Controles por toque ou teclado, com derrapagem, colisões, minimapa e recorde.">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,500;0,800;1,800&display=swap" rel="stylesheet">
 <style>
-:root{--panel:#fff6e8;--ink:#24163a;--hot:#ff4f6d;--sun:#ffc43d;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root{--x:0;--panel:#fff6e8;--ink:#24163a;--hot:#ff4f6d;--sun:#ffc43d;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--panel:#24163a;--ink:#fff6e8;color-scheme:dark}}
 :root[data-theme=dark]{--panel:#24163a;--ink:#fff6e8;color-scheme:dark}
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -38,10 +38,12 @@ h1{font:italic 800 46px/.95 'Saira Condensed',sans-serif;margin-bottom:10px}
 @media(orientation:landscape){#menu.home{place-items:center start}.home .box{width:min(360px,52%);padding:14px}.home p{display:none}}
 #of,#up button{width:100%;padding:8px;margin-top:6px;background:var(--sun);color:#24163a;text-align:left}
 #of{text-align:center}#up button:disabled{opacity:.5;cursor:default}
-#stage{position:relative;width:min(100%,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);overflow:hidden;background:var(--panel)}
+#stage{position:fixed;inset:0;transform:translateZ(0);overflow:hidden;background:var(--panel)}
 #turn{display:none;position:fixed;inset:0;z-index:9;background:#24163a;color:#fff6e8;place-items:center;text-align:center;font-size:30px;padding:24px}
 @media(orientation:portrait) and (pointer:coarse){#turn{display:grid}}
 @media(max-height:500px){.home .box{padding:8px 12px}.home h1{font-size:26px}.row{margin:6px 0}#tr canvas{height:34px}.ctl{width:62px;height:62px;font-size:18px}#G{height:86px}#R{left:84px}#B,#D{right:86px}#D{margin-bottom:70px}#map{width:74px;height:74px}#spd{font-size:38px}}
+#fs{position:fixed;right:64px;top:calc(10px + env(safe-area-inset-top,0px));height:42px;padding:0 10px;border-radius:8px;background:var(--panel);color:var(--ink);font-size:17px}
+button:focus-visible,body.gp button:focus{outline:4px solid #35c2d1;outline-offset:2px}body.gp #pad{display:none}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#24163a"></head><body>
 <div id="turn">Gire o celular para jogar na horizontal</div>
 <div id="stage">
@@ -49,9 +51,10 @@ h1{font:italic 800 46px/.95 'Saira Condensed',sans-serif;margin-bottom:10px}
 <div class="hud" id="info"></div><div class="hud" id="spd"></div><canvas class="hud" id="map" width="200" height="200"></canvas><div class="hud" id="big"></div>
 <button id="pz" aria-label="Pausar">❚❚</button>
 <div id="pad"><button class="ctl" id="L" aria-label="Esquerda">◀</button><button class="ctl" id="R" aria-label="Direita">▶</button><button class="ctl" id="G">Acelera</button><button class="ctl" id="B">Freio</button><button class="ctl" id="D">Drift</button></div>
+<button id="fs">Tela cheia</button>
 <div id="menu" class="home"><div class="box"><h1 id="t">Corrida da Serra</h1><p id="msg">Três voltas, cinco rivais. Derrape nas curvas fechadas e não saia do asfalto.</p>
 <div id="opt"><div class="row" id="tr"></div><div class="row" id="dif"><button data-d="0">Fácil</button><button data-d="1" class="on">Médio</button><button data-d="2">Difícil</button></div>
-<p>Teclado: setas ou WASD, espaço para drift, P para pausar.</p></div>
+<p>Teclado: setas ou WASD, espaço para drift, P para pausar. Controle: RT acelera, LT freia, X drift, Start pausa.</p></div>
 <button id="of">Oficina</button><div id="up" hidden></div><button id="go">Correr</button><button id="again" hidden>Recomeçar do zero</button><button id="back" hidden>Trocar de pista</button></div></div>
 </div>
 <script src="three.min.js"></script>
@@ -60,7 +63,7 @@ const $=i=>document.getElementById(i),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
 const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.6));
 const sc=new T.Scene();sc.background=new T.Color(0xf59a78);sc.fog=new T.Fog(0xf59a78,90,420);
 const cam=new T.PerspectiveCamera(65,1,.5,900);
-function size(){ren.setSize($('stage').clientWidth||innerWidth,$('stage').clientHeight||innerHeight,false);cam.aspect=16/9;cam.fov=62;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+function size(){ren.setSize($('stage').clientWidth||innerWidth,$('stage').clientHeight||innerHeight,false);cam.aspect=($('stage').clientWidth||innerWidth)/($('stage').clientHeight||innerHeight);cam.fov=62;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const hemi=new T.HemisphereLight(0xffe3c4,0x3a2a55,.9);sc.add(hemi);const sun=new T.DirectionalLight(0xffc48a,.7);sun.position.set(-1,1,.4);sc.add(sun);
 const mat=c=>new T.MeshLambertMaterial({color:c});
 function mesh(g,c,x,y,z,p=sc){const m=new T.Mesh(g,typeof c=='number'?mat(c):c);m.position.set(x,y,z);p.add(m);return m}
@@ -123,7 +126,7 @@ function near(c){let bi=c.i,bd=1e9;for(let k=-15;k<=15;k++){const j=(c.i+k+N)%N,
 const inp={};
 function step(c,dt){
 let th=0,br=0,st=0,dr=0;const D=[[.72,20,38,0],[.98,29,30,.04],[1.22,40,20,.14]][dif];
-if(c.me&&!c.done){th=inp.G?1:0;br=inp.B?1:0;st=(inp.L?1:0)-(inp.R?1:0);dr=inp.D}
+if(c.me&&!c.done){th=inp.G||padI.G?1:0;br=inp.B||padI.B?1:0;st=(inp.L?1:0)-(inp.R?1:0)||padI.x;dr=inp.D||padI.D}
 else{const sp=Math.hypot(c.vx,c.vz),j=(c.i+10+sp*.25|0)%N,p=side(j,c.lane);let e=Math.atan2(p.x-c.x,p.z-c.z)-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));st=Math.max(-1,Math.min(1,e*3));
 const bend=Tg[c.i].angleTo(Tg[(c.i+30)%N]),top=(62-Math.min(D[2],bend*D[2]))*D[0]*c.sk*(1+(c.prog<me.prog?D[3]:0));th=sp<top&&!c.done?1:0;br=sp>top+6?1:0}
 const fx=Math.sin(c.h),fz=Math.cos(c.h),rx=-fz,rz=fx;
@@ -167,6 +170,20 @@ function end(){state='end';const p=pos(),gain_=Math.round([300,220,170,120,90,60
 function pause(){if(state!='race')return;state='pause';if(gain)gain.gain.value=0;menu('Pausado','A corrida espera por você.','Continuar')}
 function full(){if(!matchMedia('(pointer:coarse)').matches)return;const d=document.documentElement,lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};try{d.requestFullscreen().then(lock).catch(()=>{})}catch(e){}}
 addEventListener('resize',()=>{if(innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches)pause()});
+$('fs').onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const e=d.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)try{const r=f.call(e);r&&r.catch(()=>{})}catch(x){}}};
+const padI={x:0},prev=[];let padName='';
+addEventListener('pointerdown',()=>document.body.classList.remove('gp'));
+function gamepad(){const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);
+if(!g){if(padName){padName='';for(const k in padI)padI[k]=0;document.body.classList.remove('gp');pause()}return}padName=g.id;
+const b=i=>g.buttons[i]?g.buttons[i].value:0,on=i=>b(i)>.3,hitb=i=>on(i)&&!prev[i],ax=g.axes[0]||0,ay=g.axes[1]||0;
+const st=on(14)?-1:on(15)?1:Math.abs(ax)>.15?ax:0;
+padI.x=-st;padI.G=on(7)||on(0);padI.B=on(6)||on(1);padI.D=on(2)||on(5);
+if(g.buttons.some((v,i)=>v.pressed&&!prev[i])||Math.abs(ax)>.5)document.body.classList.add('gp');
+if(hitb(9)){if(state=='race')pause();else start()}
+else if(state!='race'){const l=[...$('menu').querySelectorAll('button')].filter(e=>e.offsetParent&&!e.disabled),i=l.indexOf(document.activeElement);
+const nx=hitb(15)||hitb(13)||(ax>.6&&!prev.r)||(ay>.6&&!prev.d),pv=hitb(14)||hitb(12)||(ax<-.6&&!prev.l)||(ay<-.6&&!prev.u);
+if(l.length){if(nx||pv)l[(i+(nx?1:-1)+l.length)%l.length].focus();else if(hitb(0)){i<0?l[0].focus():l[i].click()}}}
+g.buttons.forEach((v,i)=>prev[i]=v.value>.3);prev.r=ax>.6;prev.l=ax<-.6;prev.d=ay>.6;prev.u=ay<-.6}
 function start(){full();if(!ac)try{ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=0;osc.connect(gain).connect(ac.destination);osc.start()}catch(e){}ac&&ac.resume();if(state!='pause')reset();state='race';$('menu').hidden=true}
 $('go').onclick=start;$('again').onclick=()=>{state='menu';start()};$('pz').onclick=pause;
 document.querySelectorAll('#dif button').forEach(b=>b.onclick=()=>{dif=+b.dataset.d;document.querySelectorAll('#dif button').forEach(x=>x.classList.toggle('on',x==b))});
@@ -182,7 +199,7 @@ mg.clearRect(0,0,200,200);mg.beginPath();P.forEach((p,i)=>mg[i?'lineTo':'moveTo'
 cars.forEach((c,i)=>{mg.fillStyle='#'+cols[i].toString(16).padStart(6,'0');mg.beginPath();mg.arc(...mp(c.x,c.z),c.me?9:6,0,7);mg.fill()});
 if(osc){osc.frequency.value=45+(s%18)*5+s*1.6;gain.gain.value=state=='race'?.025:0}}
 let last=0,acc=0;const look=V(0,0,0);pick(0);
-function loop(t){requestAnimationFrame(loop);acc+=Math.min(.05,(t-last)/1000||0);last=t;
+function loop(t){requestAnimationFrame(loop);gamepad();acc+=Math.min(.05,(t-last)/1000||0);last=t;
 while(acc>=1/90){acc-=1/90;if(state=='race'||state=='end'){if(cd>0){cd-=1/90}else{if(state=='race'){time+=1/90;lapT+=1/90}cars.forEach(c=>step(c,1/90));collide();fxStep(1/90)}}}
 $('big').textContent=state!='race'?'':cd>1?Math.ceil(cd-1):cd>0?'Vai!':'';
 const home_=state=='menu',w=$('stage').clientWidth||innerWidth,h=$('stage').clientHeight||innerHeight;
